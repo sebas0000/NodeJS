@@ -1,7 +1,6 @@
 'use strict'
-const e = require('express')
-let Project = require('../models/project')
-
+const Project = require('../models/project')
+const fs = require('fs')
 let controller = {
     home: function(req,res){
         return res.status(200).send({
@@ -80,13 +79,31 @@ let controller = {
         }     
     },
     uploadImage: async function (req,res) {
-        let fileName = 'Imagen no subida ...'
-        if(req.files){
-            return res.status(200).send({
-                message: req.files
-            })
+        try{
+            if(req.files){
+                let filePath = req.files.image.path
+                let fileName = filePath.split('\\')[1]
+                let fileExt = fileName.split('.')[1]
+
+                const projectUpdated = await Project.findByIdAndUpdate(req.params.id,{image: fileName},{new:true})
+
+                if(!projectUpdated) return res.status(404).send({ message: 'no se encontro el id del proyecto para actualizar la imagen' })
+                
+                if(fileExt != 'png' && fileExt != 'jpg' && fileExt != 'jpeg' && fileExt != 'gif'){ 
+                    fs.unlink(filePath =>{
+                        return res.status(300).send({ message: 'La extension no es valida' })
+                    })
+                }else{
+                    return res.status(200).send({
+                    project: projectUpdated
+                    })
+                }
+
+                
+            }
+        }catch(err){
+            return res.status(500).send({ message: "Error al subir la imagen" })
         }
-        
     }
 }
 
